@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Pen Fight 3D — School Desk Showdown</title>
+    <link rel="icon" href="data:," />
+  </head>
+  <body>
+    <canvas id="game-canvas" aria-label="3D Pen Fight Arena"></canvas>
+
+    <div id="loading-overlay" class="overlay dark">
+      <div class="panel">
+        <span class="badge-eyebrow">3D Physics Tabletop</span>
+        <h1>Pen Fight 3D</h1>
+        <p class="subtitle">Setting up the wooden school desk arena...</p>
+      </div>
+    </div>
+
+    <!-- In-game HUD -->
+    <div id="hud" class="hidden">
+      <div class="top-bar glass">
+        <div id="p1-card" class="player-card p1 active-turn">
+          <span class="player-dot p1"></span>
+          <span class="player-name">P1 BLUE</span>
+          <span id="p1-score-num" class="score-num">0</span>
+          <div id="p1-pips" class="pips"></div>
+          <span id="p1-shield-tag" class="shield-tag hidden">SHIELD</span>
+        </div>
+
+        <div class="round-center">
+          <span id="round-text">ROUND 1</span>
+          <span id="target-text" class="round-sub">FIRST TO 3</span>
+        </div>
+
+        <div id="p2-card" class="player-card p2">
+          <span id="p2-shield-tag" class="shield-tag hidden">SHIELD</span>
+          <div id="p2-pips" class="pips"></div>
+          <span id="p2-score-num" class="score-num">0</span>
+          <span id="p2-label" class="player-name">P2 RED</span>
+          <span class="player-dot p2"></span>
+        </div>
+      </div>
+
+      <div class="top-right-tools">
+        <span id="hud-level-pill" class="tool-pill glass">LV 1</span>
+        <button id="btn-cam-toggle" class="tool-btn glass" type="button">3D View [C]</button>
+        <button id="btn-mute" class="tool-btn glass" type="button">Sound [M]</button>
+        <button id="btn-pause" class="tool-btn glass" type="button">Pause [Esc]</button>
+      </div>
+
+      <div class="turn-banner-row">
+        <div id="turn-pill" class="turn-pill glass p1">
+          PLAYER 1 TURN · DRAG FROM BLUE PEN TO FLICK
+        </div>
+        <div id="turn-timer" class="turn-timer-pill glass p1" aria-label="Turn time remaining">
+          30s
+        </div>
+      </div>
+
+      <div id="aim-meter" class="aim-meter glass hidden">
+        <div class="aim-bar-track">
+          <div id="aim-bar-fill" class="aim-bar-fill"></div>
+        </div>
+        <div id="aim-readout-text">POWER 0%</div>
+      </div>
+
+      <div id="anime-cutin" class="anime-cutin" data-element="lightning" aria-hidden="true">
+        <div class="cutin-vignette"></div>
+        <div class="cutin-speedlines"></div>
+        <div class="cutin-bar cutin-bar-top"></div>
+        <div class="cutin-bar cutin-bar-bottom"></div>
+        <div id="cutin-banner" class="cutin-banner">
+          <div id="cutin-kana" class="cutin-kana">雷速一閃 · SPECIAL MOVE</div>
+          <div id="cutin-title" class="cutin-title">LIGHTNING SPEED!!</div>
+        </div>
+      </div>
+
+      <div id="levelup-toast" class="levelup-toast hidden" role="status"></div>
+      <div id="round-toast" class="round-toast hidden"></div>
+
+      <!-- Sleek Glassmorphism Bottom Power HUD -->
+      <div id="power-dock" class="power-dock glass" aria-label="Special Powers">
+        <div class="power-dock-header">
+          <span id="power-owner-badge" class="power-owner-badge p1">P1 BLUE POWERS</span>
+          <span id="power-dock-hint" class="power-dock-hint">
+            Click or press <code>Q E R F Space</code> before flicking · Right-drag orbits desk
+          </span>
+        </div>
+        <div class="power-grid">
+          <button
+            class="power-btn"
+            data-power="lightning"
+            type="button"
+            title="Lightning Speed [Q]: 50% dash + blue nib sparks & ground crack (2 turn cooldown)"
+          >
+            <span class="power-key">Q</span>
+            <span class="power-icon lightning" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M13 2L4 14h7l-1 8 9-12h-7l1-8z" stroke-linejoin="round" />
+              </svg>
+            </span>
+            <span class="power-meta">
+              <span class="power-title">Lightning Speed</span>
+              <span class="power-desc">50% Dash · Blue Sparks</span>
+            </span>
+            <span class="power-status" data-status-for="lightning">READY</span>
+          </button>
+
+          <button
+            class="power-btn"
+            data-power="strength"
+            type="button"
+            title="Super Strength [E]: 2.1x mass slam + pebbles, dust puff & faint red ring (2 turn cooldown)"
+          >
+            <span class="power-key">E</span>
+            <span class="power-icon strength" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path
+                  d="M12 2c1.5 3.5 5 5.3 5 10a5 5 0 11-10 0c0-2.5 1.1-4.5 2.4-6 .4 1.6 1.5 2.4 2.6 2.4 0-2.4.1-4.2 0-6.4z"
+                  stroke-linejoin="round"
+                />
+              </svg>
+            </span>
+            <span class="power-meta">
+              <span class="power-title">Super Strength</span>
+              <span class="power-desc">2.1x Slam · Pebbles &amp; Dust</span>
+            </span>
+            <span class="power-status" data-status-for="strength">READY</span>
+          </button>
+
+          <button
+            class="power-btn"
+            data-power="clone"
+            type="button"
+            title="Teleportation Clone [R]: Forward dash + 1 translucent blue clone & ink splatter (3 turn cooldown)"
+          >
+            <span class="power-key">R</span>
+            <span class="power-icon clone" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path d="M15 4l5 5-8 8H7v-5l8-8z" stroke-linejoin="round" />
+                <path d="M5 19l-2 2M11 3L5 9l2 2" stroke-linecap="round" opacity="0.72" />
+              </svg>
+            </span>
+            <span class="power-meta">
+              <span class="power-title">Teleport Clone</span>
+              <span class="power-desc">Dash + 1 Blue Clone</span>
+            </span>
+            <span class="power-status" data-status-for="clone">READY</span>
+          </button>
+
+          <button
+            class="power-btn"
+            data-power="shield"
+            type="button"
+            title="Anchor Shield [F]: 50%-size translucent dome & chain pattern for 1 enemy turn (3 turn cooldown)"
+          >
+            <span class="power-key">F</span>
+            <span class="power-icon shield" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <path
+                  d="M12 3l7 3v5c0 4.6-3 8.4-7 10-4-1.6-7-5.4-7-10V6l7-3z"
+                  stroke-linejoin="round"
+                />
+                <path d="M12 8v7M9 12h6" stroke-linecap="round" />
+              </svg>
+            </span>
+            <span class="power-meta">
+              <span class="power-title">Anchor Shield</span>
+              <span class="power-desc">50% Translucent Dome</span>
+            </span>
+            <span class="power-status" data-status-for="shield">READY</span>
+          </button>
+
+          <button
+            class="power-btn"
+            data-power="shockwave"
+            type="button"
+            title="Shockwave [Space]: 1-2 faint ink ripples at half impact radius (2 turn cooldown)"
+          >
+            <span class="power-key space-key">SPC</span>
+            <span class="power-icon shockwave" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
+                <circle cx="12" cy="12" r="3" />
+                <circle cx="12" cy="12" r="6.8" stroke-dasharray="3 2" />
+                <circle cx="12" cy="12" r="10.2" opacity="0.7" />
+              </svg>
+            </span>
+            <span class="power-meta">
+              <span class="power-title">Shockwave</span>
+              <span class="power-desc">Half-Radius Ink Ripples</span>
+            </span>
+            <span class="power-status" data-status-for="shockwave">READY</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Title Screen -->
+    <div id="title-modal" class="overlay hidden">
+      <div class="panel">
+        <span class="badge-eyebrow">School Desk Arena</span>
+        <h1>Pen Fight 3D</h1>
+        <p class="subtitle">
+          Knock your rival's pen off the big wooden desk! Pull back to aim, spin with tip/tail hits,
+          level up your pen, and battle friends online with your Signature Power.
+        </p>
+
+        <div class="prog-strip">
+          <div class="prog-strip-top">
+            <span id="title-level-badge" class="level-chip">LV 1</span>
+            <span id="title-pen-badge" class="pen-chip">Classic Crystal (1/24)</span>
+            <span id="title-sig-badge" class="sig-chip">Power: Teleport Clone</span>
+            <span id="title-points-badge" class="pts-chip">1 PT FREE</span>
+          </div>
+          <progress id="title-xp-bar" class="xp-progress" value="0" max="100" aria-label="XP progress"></progress>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label">Game Mode</span>
+          <div class="segmented three">
+            <button class="seg-btn selected" data-mode="2p" type="button">Local 2P</button>
+            <button class="seg-btn" data-mode="cpu" type="button">vs Smart AI</button>
+            <button class="seg-btn" data-mode="online" type="button">Online Teams</button>
+          </div>
+        </div>
+
+        <div id="title-ai-diff-group" class="option-group hidden">
+          <span class="option-label">AI Difficulty</span>
+          <div class="segmented three">
+            <button class="seg-btn" data-ai-diff="easy" type="button">Easy</button>
+            <button class="seg-btn selected" data-ai-diff="normal" type="button">Normal</button>
+            <button class="seg-btn" data-ai-diff="hard" type="button">Hard</button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label">Team Size</span>
+          <div class="segmented three">
+            <button class="seg-btn selected" data-team-size="1" type="button">1 vs 1</button>
+            <button class="seg-btn" data-team-size="2" type="button">2 vs 2</button>
+            <button class="seg-btn" data-team-size="3" type="button">3 vs 3</button>
+          </div>
+        </div>
+
+        <div id="title-target-group" class="option-group">
+          <span class="option-label">Match Length</span>
+          <div class="segmented">
+            <button class="seg-btn" data-target="2" type="button">First to 2</button>
+            <button class="seg-btn selected" data-target="3" type="button">First to 3</button>
+          </div>
+        </div>
+
+        <div class="stack">
+          <button id="btn-start-match" class="btn-primary" type="button">Start Match</button>
+          <div class="btn-row">
+            <button id="btn-open-upgrades" class="btn-secondary" type="button">Pen Arsenal &amp; Upgrades</button>
+            <button id="btn-open-credits" class="btn-secondary" type="button">Asset Credits</button>
+          </div>
+        </div>
+
+        <div class="controls-tip">
+          <strong>How to Play:</strong> Arm a power (<code>Q E R F Space</code> or <code>1–5</code>), then
+          left-drag back on your pen to aim. Strike near the <strong>tip/tail</strong> for helicopter
+          spin! Right-drag orbits the desk.
+        </div>
+      </div>
+    </div>
+
+    <!-- Pen Level, Upgrades & Signature Power Modal -->
+    <div id="upgrades-modal" class="overlay dark hidden" aria-labelledby="upgrades-title">
+      <div class="panel wide">
+        <span class="badge-eyebrow">Pen Workshop</span>
+        <h2 id="upgrades-title" class="modal-h2">Level &amp; Pen Upgrades</h2>
+
+        <div class="upg-header-card">
+          <div class="upg-name-row">
+            <label for="upg-player-name" class="option-label-inline">Callsign</label>
+            <input id="upg-player-name" class="text-input" type="text" maxlength="16" value="Player 1" />
+            <span id="upg-points-badge" class="pts-chip">1 PT AVAILABLE</span>
+          </div>
+          <div class="prog-strip-top">
+            <span id="upg-level-text" class="level-chip">LEVEL 1</span>
+            <span id="upg-xp-text" class="muted-xs">0 / 100 XP</span>
+          </div>
+          <progress id="upg-xp-bar" class="xp-progress" value="0" max="100" aria-label="Level XP progress"></progress>
+        </div>
+
+        <div class="upgrade-list">
+          <div class="upgrade-row">
+            <div class="upgrade-info">
+              <div class="upgrade-title">Velocity Core <span id="upg-val-powerLv" class="tier-tag">LV 0/5</span></div>
+              <div class="upgrade-desc">+5% launch force &amp; knockback drive per tier</div>
+            </div>
+            <button class="btn-upg" data-upgrade="powerLv" type="button">+ Upgrade</button>
+          </div>
+
+          <div class="upgrade-row">
+            <div class="upgrade-info">
+              <div class="upgrade-title">Gyro Grip <span id="upg-val-spinLv" class="tier-tag">LV 0/5</span></div>
+              <div class="upgrade-desc">+12% tip/tail rotational spin torque per tier</div>
+            </div>
+            <button class="btn-upg" data-upgrade="spinLv" type="button">+ Upgrade</button>
+          </div>
+
+          <div class="upgrade-row">
+            <div class="upgrade-info">
+              <div class="upgrade-title">Ink Capacitor <span id="upg-val-specialLv" class="tier-tag">LV 0/5</span></div>
+              <div class="upgrade-desc">+10% Shockwave/Clone drive · -1 Cooldown at Lv 2 &amp; Lv 5</div>
+            </div>
+            <button class="btn-upg" data-upgrade="specialLv" type="button">+ Upgrade</button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <span class="option-label">Favorite Specialty Power (All 5 Powers Unlocked Per Pen)</span>
+          <div class="sig-power-grid">
+            <button class="sig-btn" data-sig-power="lightning" type="button">Lightning Speed</button>
+            <button class="sig-btn" data-sig-power="strength" type="button">Super Strength</button>
+            <button class="sig-btn" data-sig-power="shockwave" type="button">Shockwave</button>
+            <button class="sig-btn" data-sig-power="shield" type="button">Anchor Shield</button>
+            <button class="sig-btn" data-sig-power="clone" type="button">Teleport Clone</button>
+          </div>
+        </div>
+
+        <div class="option-group">
+          <div class="arsenal-header-row">
+            <span class="option-label no-margin">Pen Arsenal · Defeat Opponents to Capture Their Pens</span>
+            <span id="arsenal-count-badge" class="pts-chip">1 / 24 UNLOCKED</span>
+          </div>
+          <div id="pen-arsenal-grid" class="arsenal-grid"></div>
+        </div>
+
+        <div class="btn-row">
+          <button id="btn-reset-upgrades" class="btn-secondary" type="button">Reset Points</button>
+          <button id="btn-close-upgrades" class="btn-primary" type="button">Done</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Online With Friend Modal (Patch Rooms) -->
+    <div id="online-modal" class="overlay dark hidden" aria-labelledby="online-title">
+      <div class="panel wide">
+        <span class="badge-eyebrow">Patch Multiplayer Rooms</span>
+        <h2 id="online-title" class="modal-h2">Play Online With Friend</h2>
+        <p class="subtitle compact">
+          Battle using your upgraded pen and your 1 equipped Signature Power.
+        </p>
+
+        <div id="online-sdk-banner" class="notice-banner hidden" role="status">
+          Online friend rooms run inside Patch (patch.gg or <code>pch dev</code>). Run on Patch to
+          create live room invites!
+        </div>
+
+        <div class="loadout-summary">
+          <div>
+            <span class="muted-xs">Your Pen</span>
+            <div id="online-my-loadout" class="loadout-main">Player 1 · LV 1 · Teleport Clone</div>
+          </div>
+          <button id="btn-online-edit-pen" class="btn-mini" type="button">Upgrade / Pick Power</button>
+        </div>
+
+        <div id="online-connect-panel">
+          <div class="option-group">
+            <span class="option-label">Room Team Format</span>
+            <div class="segmented three">
+              <button class="seg-btn selected" data-online-teamsize="1" type="button">1 vs 1</button>
+              <button class="seg-btn" data-online-teamsize="2" type="button">2 vs 2</button>
+              <button class="seg-btn" data-online-teamsize="3" type="button">3 vs 3</button>
+            </div>
+          </div>
+          <div class="btn-row">
+            <button id="btn-online-create" class="btn-primary" type="button">Create Friend Room</button>
+            <button id="btn-online-quick" class="btn-secondary" type="button">Quick Match</button>
+          </div>
+          <div class="join-row">
+            <label for="online-code-input" class="sr-only">Room Code</label>
+            <input
+              id="online-code-input"
+              class="text-input code-input"
+              type="text"
+              maxlength="8"
+              placeholder="ROOM CODE"
+            />
+            <button id="btn-online-join" class="btn-secondary" type="button">Join Room</button>
+          </div>
+        </div>
+
+        <div id="online-room-panel" class="hidden">
+          <div class="room-code-bar">
+            <div>
+              <span class="muted-xs">ROOM CODE · <span id="online-format-badge">1V1</span></span>
+              <div id="online-room-code" class="room-code-big">------</div>
+            </div>
+            <div class="btn-row-tight">
+              <button id="btn-online-switch-team" class="btn-mini" type="button">Switch Team</button>
+              <button id="btn-online-invite" class="btn-secondary fit" type="button">Copy Invite Link</button>
+            </div>
+          </div>
+
+          <div class="roster-grid">
+            <div class="roster-card p1">
+              <span class="roster-role">BLUE TEAM</span>
+              <div id="online-t1-roster" class="roster-list"></div>
+            </div>
+            <div class="roster-card p2">
+              <span class="roster-role">RED TEAM</span>
+              <div id="online-t2-roster" class="roster-list"></div>
+            </div>
+          </div>
+
+          <div id="online-host-controls" class="option-group">
+            <div class="btn-row">
+              <div class="grow">
+                <span class="option-label">Team Format</span>
+                <div class="segmented three">
+                  <button class="seg-btn selected" data-host-teamsize="1" type="button">1v1</button>
+                  <button class="seg-btn" data-host-teamsize="2" type="button">2v2</button>
+                  <button class="seg-btn" data-host-teamsize="3" type="button">3v3</button>
+                </div>
+              </div>
+              <div class="grow">
+                <span class="option-label">Match Length</span>
+                <div class="segmented">
+                  <button class="seg-btn" data-online-target="2" type="button">First to 2</button>
+                  <button class="seg-btn selected" data-online-target="3" type="button">First to 3</button>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="btn-row">
+            <button id="btn-online-leave" class="btn-secondary" type="button">Leave Room</button>
+            <button id="btn-online-start" class="btn-primary" type="button" disabled>
+              Waiting for Friend...
+            </button>
+          </div>
+        </div>
+
+        <div id="online-status-msg" class="online-status" role="status"></div>
+
+        <div class="stack">
+          <button id="btn-close-online" class="btn-secondary" type="button">Back to Title</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Pause Menu -->
+    <div id="pause-modal" class="overlay dark hidden">
+      <div class="panel">
+        <span class="badge-eyebrow">Paused</span>
+        <h1>Match Paused</h1>
+        <p class="subtitle">Take a breather or adjust your desk view and audio.</p>
+
+        <div class="setting-row">
+          <label for="pause-cam-select">Camera Preset</label>
+          <select id="pause-cam-select">
+            <option value="angled">3D Desk Angle</option>
+            <option value="top">Top-Down Tactical</option>
+          </select>
+        </div>
+
+        <div class="setting-row">
+          <label for="pause-volume">Sound Volume (<span id="pause-volume-val">75%</span>)</label>
+          <input id="pause-volume" type="range" min="0" max="100" value="75" />
+        </div>
+
+        <div class="stack">
+          <button id="btn-resume" class="btn-primary" type="button">Resume</button>
+          <button id="btn-restart-match" class="btn-secondary" type="button">Restart Match</button>
+          <button id="btn-pause-credits" class="btn-secondary" type="button">Asset Credits</button>
+          <button id="btn-quit-title" class="btn-secondary" type="button">Main Menu</button>
+        </div>
+
+        <div class="controls-tip">
+          <strong>Shortcuts:</strong> <code>1–5</code> Powers · <code>Esc</code> Pause ·
+          <code>C</code> Camera · <code>M</code> Mute
+        </div>
+      </div>
+    </div>
+
+    <!-- Victory Modal -->
+    <div id="victory-modal" class="overlay dark hidden">
+      <div class="panel">
+        <span class="badge-eyebrow">Desk Champion</span>
+        <h1 id="victory-heading">PLAYER 1 (BLUE) WINS!</h1>
+        <p id="victory-sub" class="subtitle">Final Score — 3 : 1</p>
+
+        <div class="prog-strip">
+          <div class="prog-strip-top">
+            <span id="victory-level-badge" class="level-chip">LV 1</span>
+            <span id="victory-xp-gained" class="pts-chip">+120 XP</span>
+          </div>
+          <progress id="victory-xp-bar" class="xp-progress" value="0" max="100" aria-label="XP progress"></progress>
+        </div>
+
+        <div id="victory-capture-box" class="capture-box hidden">
+          <div class="capture-eyebrow">CAPTURED OPPONENT'S PEN!</div>
+          <div id="victory-capture-list" class="capture-list"></div>
+        </div>
+
+        <div class="stack">
+          <button id="btn-play-again" class="btn-primary" type="button">Play Again</button>
+          <button id="btn-victory-upgrades" class="btn-secondary" type="button">Pen Arsenal &amp; Upgrades</button>
+          <button id="btn-victory-menu" class="btn-secondary" type="button">Main Menu</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Credits Modal -->
+    <div id="credits-modal" class="overlay dark hidden">
+      <div class="panel wide">
+        <span class="badge-eyebrow">Attributions</span>
+        <h1>Asset Credits</h1>
+        <p class="subtitle">Free CC0 textures, lighting, and audio from Patch's Asset Library:</p>
+        <ul class="credits-list">
+          <li>
+            "Wood Table Worn" by Dimitrios Savva and Rico Cilliers (Poly Haven,
+            https://polyhaven.com/a/wood_table_worn), licensed CC0 1.0 Universal
+            (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K JPEG maps
+            selected, credit added to each file.
+          </li>
+          <li>
+            "Indoor Environment HDRI 001" by ambientCG (ambientCG,
+            https://ambientcg.com/a/IndoorEnvironmentHDRI001), licensed CC0 1.0 Universal
+            (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: 1K EXR
+            converted to HDR, tonemapped JPEG background added, credit added to each file.
+          </li>
+          <li>
+            impact-sounds/impactWood_light_000.ogg ("Wood impact, light 1 (short, soft)", title by
+            Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0 1.0
+            Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch: credit
+            added to the Ogg comments (not re-encoded).
+          </li>
+          <li>
+            impact-sounds/impactWood_medium_000.ogg ("Wood impact, medium 1 (medium length, soft)",
+            title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0
+            1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch:
+            credit added to the Ogg comments (not re-encoded).
+          </li>
+          <li>
+            impact-sounds/impactWood_heavy_000.ogg ("Wood impact, heavy 1 (medium length, medium)",
+            title by Patch) by Kenney (Kenney, https://kenney.nl/assets/impact-sounds), licensed CC0
+            1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch:
+            credit added to the Ogg comments (not re-encoded).
+          </li>
+          <li>
+            "Click 001" by Kenney (Kenney, https://kenney.nl/assets/interface-sounds), licensed CC0
+            1.0 Universal (https://creativecommons.org/publicdomain/zero/1.0/). Changed by Patch:
+            credit added to the Ogg comments (not re-encoded).
+          </li>
+        </ul>
+        <button id="btn-close-credits" class="btn-primary" type="button">Close</button>
+      </div>
+    </div>
+
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>
